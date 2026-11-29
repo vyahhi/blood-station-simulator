@@ -531,6 +531,44 @@ body {
   box-shadow: 0 0 8px var(--emerald);
 }
 
+/* Precision Target Gauge right under digital readout */
+.precision-bar {
+  position: relative;
+  width: 100%;
+  max-width: 196px;
+  height: 7px;
+  margin: 10px auto 0;
+  background: #13202e;
+  border: 1px solid #23374c;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.precision-notch {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--emerald);
+  box-shadow: 0 0 8px var(--emerald);
+  z-index: 3;
+}
+
+.precision-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #be123c, #f43f5e);
+  border-radius: 999px;
+  will-change: width;
+}
+
+.precision-fill.sweet {
+  background: linear-gradient(90deg, #10b981, #34d399);
+}
+
+.precision-fill.over {
+  background: linear-gradient(90deg, #dc2626, #fb7185);
+}
+
 .delta-stamp {
   font-family: var(--mono);
   font-size: 0.96rem;
@@ -638,7 +676,57 @@ body {
 }
 
 .recipient-human-svg.is-sweet {
-  filter: drop-shadow(0 0 16px rgba(52, 211, 153, 0.5));
+  filter: drop-shadow(0 0 18px rgba(52, 211, 153, 0.55));
+}
+
+.recipient-human-svg.is-alarm {
+  filter: drop-shadow(0 0 18px rgba(244, 63, 94, 0.6));
+}
+
+.patient-human-wrap.is-shaking {
+  animation: humanShake 0.36s ease-in-out 2;
+}
+
+@keyframes humanShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+.vein-pulse.active {
+  animation: veinFlow 0.55s linear infinite;
+}
+
+@keyframes veinFlow {
+  from { stroke-dashoffset: 11; }
+  to { stroke-dashoffset: 0; }
+}
+
+.chest-heart {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.chest-heart.beating {
+  animation: heartBeat 0.8s ease-in-out infinite;
+}
+
+.blood-bubbles {
+  animation: bubbleRise 0.9s linear infinite;
+}
+
+@keyframes bubbleRise {
+  from { transform: translateY(8px); opacity: 0.9; }
+  to { transform: translateY(-10px); opacity: 0.1; }
+}
+
+.perfect-stars {
+  animation: starPop 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes starPop {
+  from { opacity: 0.45; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1.05); }
 }
 
 .patient-type-pill {

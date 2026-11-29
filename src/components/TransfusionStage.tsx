@@ -31,6 +31,7 @@ export function TransfusionStage({
   // Body fill scale goes from 0 to 125% of targetMl, so target line sits at 80% height
   const tankMaxMl = targetMl * 1.25;
   const fillRatio = Math.max(0, Math.min(1, pumpedMl / tankMaxMl));
+  const targetRatio = pumpedMl / targetMl;
   const inSweetSpot = Math.abs(pumpedMl - targetMl) <= 4;
   const isOver = pumpedMl > targetMl * 1.03;
   const beatDuration = bpm > 0 ? `${(60 / bpm).toFixed(2)}s` : '0s';
@@ -41,25 +42,28 @@ export function TransfusionStage({
   const bodyHeight = bodyBottom - bodyTop;
   const liquidHeight = fillRatio * bodyHeight;
   const liquidY = bodyBottom - liquidHeight;
-  const targetY = bodyBottom - 0.8 * bodyHeight; // 80% up the body
+  const targetY = bodyBottom - 0.8 * bodyHeight;
+
+  // Precision bar progress (0..120%, target notch at 83.3%)
+  const barFillPct = Math.min(100, (targetRatio / 1.2) * 100);
+  const barTargetPct = (1 / 1.2) * 100;
 
   const outlineColor =
     status === 'alarm'
       ? '#fb7185'
       : inSweetSpot || status === 'perfect'
         ? '#34d399'
-        : 'rgba(148, 163, 184, 0.55)';
+        : 'rgba(148, 163, 184, 0.58)';
 
   return (
     <div className={`stage-canvas stage-${status}`}>
-      {/* Connected Curved SVG IV Tubing (Donor Drip Chamber -> Pump -> Human Arm) */}
+      {/* Connected Curved SVG IV Tubing (Donor Drip Chamber -> Pump -> Human Forearm) */}
       <svg
         className="iv-tubing-svg"
         viewBox="0 0 600 264"
         preserveAspectRatio="none"
         aria-hidden="true"
       >
-        {/* Outer translucent tube */}
         <path
           d="M 88 208 C 88 248, 195 248, 300 232 C 405 216, 470 236, 488 152"
           fill="none"
@@ -67,7 +71,6 @@ export function TransfusionStage({
           strokeWidth="10"
           strokeLinecap="round"
         />
-        {/* Inner dark blood fill */}
         <path
           d="M 88 208 C 88 248, 195 248, 300 232 C 405 216, 470 236, 488 152"
           fill="none"
@@ -75,7 +78,6 @@ export function TransfusionStage({
           strokeWidth="6"
           strokeLinecap="round"
         />
-        {/* Animated flowing pulse inside tube */}
         <path
           d="M 88 208 C 88 248, 195 248, 300 232 C 405 216, 470 236, 488 152"
           fill="none"
@@ -125,7 +127,7 @@ export function TransfusionStage({
         </div>
       </div>
 
-      {/* Center: Big Digital Readout + Delta Stamp + Spinning Pump Rotor */}
+      {/* Center: Big Digital Readout + Precision Target Bar + Stamp + Pump Rotor */}
       <div className="stage-center">
         <div className="digital-readout">
           <div className={`readout-live status-${status}`}>
@@ -135,6 +137,20 @@ export function TransfusionStage({
           <div className={`readout-target ${inSweetSpot ? 'in-zone' : ''}`}>
             <span className="target-dot" />
             {targetMl.toFixed(1)} mL
+          </div>
+
+          {/* Sleek Precision Target Gauge */}
+          <div className="precision-bar">
+            <div
+              className="precision-notch"
+              style={{ left: `${barTargetPct}%` }}
+            />
+            <div
+              className={`precision-fill ${
+                isOver ? 'over' : inSweetSpot ? 'sweet' : ''
+              }`}
+              style={{ width: `${barFillPct}%` }}
+            />
           </div>
         </div>
 
@@ -151,9 +167,9 @@ export function TransfusionStage({
         </div>
       </div>
 
-      {/* Right: Human Body Recipient filling up with blood */}
+      {/* Right: Expressive Human Body Recipient */}
       <div className="stage-col">
-        <div className="patient-human-wrap">
+        <div className={`patient-human-wrap ${status === 'alarm' ? 'is-shaking' : ''}`}>
           <div className={`patient-type-pill pill-${status}`}>
             <Heart
               size={14}
@@ -170,14 +186,12 @@ export function TransfusionStage({
 
           <svg
             viewBox="0 0 130 222"
-            className={`recipient-human-svg ${inSweetSpot ? 'is-sweet' : ''}`}
+            className={`recipient-human-svg ${inSweetSpot || status === 'perfect' ? 'is-sweet' : ''} ${status === 'alarm' ? 'is-alarm' : ''}`}
             aria-label="Human blood recipient"
           >
             <defs>
               <clipPath id="recipientBodyClip">
-                {/* Head */}
                 <circle cx="65" cy="24" r="15.5" />
-                {/* Neck + Torso + Arms + Legs */}
                 <path
                   d="M 57 38 L 73 38 L 73 46
                      Q 96 47 101 56
@@ -198,9 +212,32 @@ export function TransfusionStage({
               </linearGradient>
             </defs>
 
-            {/* Dark hollow body interior */}
+            {/* Celebratory glow aura on PERFECT / GOOD */}
+            {(status === 'perfect' || status === 'good') && (
+              <ellipse
+                cx="65"
+                cy="112"
+                rx="54"
+                ry="98"
+                fill="rgba(52, 211, 153, 0.14)"
+                className="perfect-aura"
+              />
+            )}
+
+            {/* Dark hollow body interior + rising blood + bubbles + internal veins */}
             <g clipPath="url(#recipientBodyClip)">
               <rect x="0" y="0" width="130" height="222" fill="#0b141f" />
+
+              {/* Subtle internal circulatory vessels */}
+              <path
+                d="M 24 108 L 42 70 L 65 76 L 65 138 M 65 76 L 88 70 M 65 138 L 48 202 M 65 138 L 82 202 M 65 76 L 65 34"
+                fill="none"
+                stroke={isPumping ? 'rgba(251, 113, 133, 0.42)' : 'rgba(148, 163, 184, 0.14)'}
+                strokeWidth="2"
+                strokeDasharray="5 6"
+                className={isPumping ? 'vein-pulse active' : 'vein-pulse'}
+              />
+
               {/* Rising Blood Fill */}
               <rect
                 x="0"
@@ -209,17 +246,57 @@ export function TransfusionStage({
                 height={liquidHeight + 2}
                 fill="url(#humanBloodGrad)"
               />
-              {/* Bright meniscus highlight */}
-              {liquidHeight > 2 && (
-                <rect
-                  x="0"
-                  y={liquidY}
-                  width="130"
-                  height="3"
-                  fill="rgba(255, 228, 230, 0.55)"
+
+              {/* Animated liquid wave meniscus */}
+              {liquidHeight > 3 && (
+                <path
+                  d={`M 0 ${liquidY} Q 32 ${liquidY - 3} 65 ${liquidY} T 130 ${liquidY} L 130 ${liquidY + 5} L 0 ${liquidY + 5} Z`}
+                  fill="rgba(255, 228, 230, 0.48)"
+                  className={isPumping ? 'liquid-wave moving' : 'liquid-wave'}
                 />
               )}
+
+              {/* Rising micro-bubbles while pumping */}
+              {isPumping && liquidHeight > 22 && (
+                <g className="blood-bubbles">
+                  <circle cx="54" cy={liquidY + 18} r="2.2" fill="rgba(255,255,255,0.45)" />
+                  <circle cx="74" cy={liquidY + 32} r="1.8" fill="rgba(255,255,255,0.38)" />
+                  <circle cx="62" cy={liquidY + 46} r="2.4" fill="rgba(255,255,255,0.3)" />
+                </g>
+              )}
             </g>
+
+            {/* Beating glowing heart inside chest */}
+            <path
+              d="M 69 78 C 69 75.5 66 74 64.5 76.2 C 63 74 60 75.5 60 78 C 60 81.2 64.5 84.5 64.5 84.5 C 64.5 84.5 69 81.2 69 78 Z"
+              fill={status === 'alarm' ? '#64748b' : '#fb7185'}
+              className={bpm > 0 ? 'chest-heart beating' : 'chest-heart'}
+              style={
+                bpm > 0
+                  ? ({ animationDuration: beatDuration } as React.CSSProperties)
+                  : undefined
+              }
+            />
+
+            {/* Retro arcade X X eyes on mismatch / overload */}
+            {status === 'alarm' && (
+              <g stroke="#fb7185" strokeWidth="1.9" strokeLinecap="round">
+                <line x1="57" y1="20" x2="62" y2="25" />
+                <line x1="62" y1="20" x2="57" y2="25" />
+                <line x1="68" y1="20" x2="73" y2="25" />
+                <line x1="73" y1="20" x2="68" y2="25" />
+              </g>
+            )}
+
+            {/* Sparkle stars on PERFECT hit */}
+            {status === 'perfect' && (
+              <g fill="#34d399" className="perfect-stars">
+                <circle cx="24" cy="36" r="3" />
+                <circle cx="106" cy="40" r="2.5" />
+                <circle cx="110" cy="146" r="3" />
+                <circle cx="18" cy="158" r="2.5" />
+              </g>
+            )}
 
             {/* Glowing Target Line across the human */}
             <line
@@ -230,7 +307,7 @@ export function TransfusionStage({
               stroke="#34d399"
               strokeWidth="2"
               strokeDasharray="4 3"
-              opacity="0.9"
+              opacity="0.92"
             />
             <rect
               x="92"
@@ -275,10 +352,10 @@ export function TransfusionStage({
             <circle
               cx="23"
               cy="108"
-              r="4"
+              r="4.2"
               fill={isPumping ? '#fb7185' : '#9f1239'}
               stroke="#e2e8f0"
-              strokeWidth="1.4"
+              strokeWidth="1.5"
             />
           </svg>
         </div>
