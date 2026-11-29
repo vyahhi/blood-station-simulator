@@ -514,6 +514,7 @@ body {
   border: 1px solid rgba(52, 211, 153, 0.35);
   padding: 3px 11px;
   border-radius: 999px;
+  white-space: nowrap;
   transition: box-shadow 0.15s ease, background 0.15s ease;
 }
 
@@ -621,11 +622,23 @@ body {
 .roller.r2 { transform: translate(-50%, -50%) rotate(120deg) translateY(-12px); }
 .roller.r3 { transform: translate(-50%, -50%) rotate(240deg) translateY(-12px); }
 
-/* Right: Patient Pulsing Heart + Graduated Fill Tank */
-.patient-tank-wrap {
+/* Right: Human Body Recipient */
+.patient-human-wrap {
   display: flex;
   flex-direction: column;
   align-items: center;
+}
+
+.recipient-human-svg {
+  width: 112px;
+  height: 186px;
+  display: block;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.45));
+  transition: filter 0.15s ease;
+}
+
+.recipient-human-svg.is-sweet {
+  filter: drop-shadow(0 0 16px rgba(52, 211, 153, 0.5));
 }
 
 .patient-type-pill {
@@ -633,14 +646,14 @@ body {
   align-items: center;
   gap: 6px;
   font-family: var(--mono);
-  font-size: 1.08rem;
+  font-size: 1.04rem;
   font-weight: 800;
   color: #fff;
   background: linear-gradient(180deg, #2a101b, #190a11);
   border: 1.5px solid rgba(225, 29, 72, 0.65);
-  padding: 4px 12px;
+  padding: 3px 11px;
   border-radius: 999px;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
   box-shadow: 0 0 18px rgba(225, 29, 72, 0.25);
 }
 
@@ -764,7 +777,7 @@ body {
 
 @media (max-width: 520px) {
   .stage-canvas {
-    grid-template-columns: 92px 1fr 88px;
+    grid-template-columns: 92px 1fr 94px;
     padding: 14px 10px 24px;
     min-height: 230px;
   }
@@ -772,9 +785,9 @@ body {
     width: 80px;
     height: 114px;
   }
-  .tank-glass {
-    width: 70px;
-    height: 126px;
+  .recipient-human-svg {
+    width: 92px;
+    height: 154px;
   }
   .readout-live {
     font-size: 2rem;
