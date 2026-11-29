@@ -70,27 +70,6 @@ body {
   border-radius: 999px;
 }
 
-.streak-dots {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.streak-dot {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 2.2px solid #c9ccbf;
-  background: transparent;
-  transition: all 0.2s ease;
-}
-
-.streak-dot.filled {
-  background: var(--sage-dark);
-  border-color: var(--sage-dark);
-  box-shadow: 0 0 0 4px rgba(66, 107, 93, 0.14);
-}
-
 .minimal-icon-btn {
   width: 36px;
   height: 36px;

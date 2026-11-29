@@ -292,7 +292,7 @@ export function App() {
 
   return (
     <div className="app-shell">
-      {/* Minimal Top Bar: Drop · Streak Dots · Medical Cross Chart & Audio */}
+      {/* Minimal Top Bar: Drop · Medical Cross Chart & Audio */}
       <header className="top-bar">
         <div className="top-left">
           <Droplet size={24} fill="#e4525b" color="#e4525b" />
@@ -301,16 +301,6 @@ export function App() {
               ±{stats.bestErrorMl.toFixed(1)}
             </span>
           )}
-        </div>
-
-        {/* 5 Minimal Streak Dots */}
-        <div className="streak-dots" title={`Streak: ${streak}`}>
-          {[0, 1, 2, 3, 4].map((i) => (
-            <span
-              key={i}
-              className={`streak-dot ${i < streak % 5 || (streak >= 5 && i < 5) ? 'filled' : ''}`}
-            />
-          ))}
         </div>
 
         <div className="top-right">
