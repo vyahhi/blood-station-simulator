@@ -336,6 +336,7 @@ export function App() {
       <HospitalScene
         donorType={selectedDonor}
         patientType={patient.bloodType}
+        appearance={patient.appearance}
         pumpedMl={pumpedMl}
         targetMl={patient.targetMl}
         bpm={bpm}

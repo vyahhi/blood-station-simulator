@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
-import { BloodType } from '../game/blood';
+import { BloodType, PatientAppearance } from '../game/blood';
 import { soundEngine } from '../game/sound';
 
 interface HospitalSceneProps {
   donorType: BloodType;
   patientType: BloodType;
+  appearance: PatientAppearance;
   pumpedMl: number;
   targetMl: number;
   bpm: number;
@@ -16,6 +17,7 @@ interface HospitalSceneProps {
 export function HospitalScene({
   donorType,
   patientType,
+  appearance,
   pumpedMl,
   targetMl,
   bpm,
@@ -269,12 +271,12 @@ export function HospitalScene({
         {/* Torso / Shoulder */}
         <path
           d="M 250 226 Q 282 214 316 236 L 316 254 L 246 254 Z"
-          fill="#e29c85"
+          fill={appearance.skinShadow}
         />
         {/* Resting Forearm with white IV tape patch */}
         <path
           d="M 244 236 L 308 246 Q 318 248 316 256 Q 314 263 304 261 L 244 250 Z"
-          fill="#ebad97"
+          fill={appearance.skin}
         />
         <rect
           x="252"
@@ -288,50 +290,134 @@ export function HospitalScene({
 
         {/* Patient Head */}
         <g transform="translate(228, 206) rotate(-14)">
-          {/* Hair back */}
-          <path
-            d="M -34 -2 C -36 -30, 8 -38, 28 -18 C 32 -12, 26 -2, 18 -4 C 4 -10, -16 -6, -24 6 Z"
-            fill="#3d3c3a"
-          />
+          {/* Hair back layer (for long, bob, bun, curly) */}
+          {appearance.hairStyle === 'long' && (
+            <path
+              d="M -36 -4 C -40 -30, 8 -38, 28 -18 C 36 2, 24 28, -8 32 C -26 32, -40 16, -36 -4 Z"
+              fill={appearance.hairColor}
+            />
+          )}
+          {appearance.hairStyle === 'bob' && (
+            <path
+              d="M -34 -2 C -36 -30, 8 -38, 28 -16 C 32 2, 24 18, 12 22 L -26 18 C -34 12, -34 4, -34 -2 Z"
+              fill={appearance.hairColor}
+            />
+          )}
+          {appearance.hairStyle === 'bun' && (
+            <>
+              <circle cx="-24" cy="-22" r="14" fill={appearance.hairColor} />
+              <path
+                d="M -32 -2 C -34 -28, 8 -36, 26 -16 C 28 -10, 22 -2, 14 -4 C 2 -10, -16 -6, -24 6 Z"
+                fill={appearance.hairColor}
+              />
+            </>
+          )}
+          {appearance.hairStyle === 'curly' && (
+            <g fill={appearance.hairColor}>
+              <circle cx="-24" cy="-14" r="13" />
+              <circle cx="-12" cy="-24" r="14" />
+              <circle cx="6" cy="-25" r="14" />
+              <circle cx="22" cy="-17" r="12" />
+              <circle cx="-27" cy="2" r="11" />
+            </g>
+          )}
+          {appearance.hairStyle === 'swoop' && (
+            <path
+              d="M -34 -2 C -36 -30, 8 -38, 28 -18 C 32 -12, 26 -2, 18 -4 C 4 -10, -16 -6, -24 6 Z"
+              fill={appearance.hairColor}
+            />
+          )}
+          {appearance.hairStyle === 'spiky' && (
+            <path
+              d="M -28 2 L -32 -14 L -20 -18 L -16 -32 L -4 -24 L 6 -34 L 14 -22 L 28 -24 L 24 -8 Z"
+              fill={appearance.hairColor}
+            />
+          )}
+
           {/* Face circle */}
-          <circle cx="2" cy="4" r="28" fill="#eba992" />
-          {/* Hair swoop */}
-          <path
-            d="M -26 -2 C -26 -24, 10 -32, 27 -14 C 14 -16, -2 -12, -14 2 Z"
-            fill="#3d3c3a"
-          />
-          {/* Rosy cheek */}
+          <circle cx="2" cy="4" r="28" fill={appearance.skin} />
+
+          {/* Hair front fringe / swoop */}
+          {(appearance.hairStyle === 'swoop' ||
+            appearance.hairStyle === 'bob' ||
+            appearance.hairStyle === 'long' ||
+            appearance.hairStyle === 'bun') && (
+            <path
+              d="M -26 -2 C -26 -24, 10 -32, 27 -14 C 14 -16, -2 -12, -14 2 Z"
+              fill={appearance.hairColor}
+            />
+          )}
+          {appearance.hairStyle === 'bald' && (
+            <path
+              d="M -12 -16 Q -2 -22 10 -18"
+              fill="none"
+              stroke="rgba(255,255,255,0.45)"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            />
+          )}
+
+          {/* Rosy cheeks */}
           <circle
             cx="-14"
             cy="12"
             r="5"
-            fill={isAlarm ? '#d46a6a' : '#e47a75'}
+            fill={isAlarm ? '#d46a6a' : appearance.cheek}
             opacity={isHappy || isAlarm ? 0.55 : 0.25}
           />
+          <circle
+            cx="18"
+            cy="12"
+            r="4.5"
+            fill={isAlarm ? '#d46a6a' : appearance.cheek}
+            opacity={isHappy || isAlarm ? 0.45 : 0.2}
+          />
+
+          {/* Optional Freckles */}
+          {appearance.freckles && (
+            <g fill="#8c543e" opacity="0.45">
+              <circle cx="-13" cy="10" r="1.1" />
+              <circle cx="-9" cy="12" r="1.1" />
+              <circle cx="15" cy="10" r="1.1" />
+              <circle cx="19" cy="12" r="1.1" />
+            </g>
+          )}
+
+          {/* Optional Beard */}
+          {appearance.beard && (
+            <path
+              d="M -18 14 C -14 31, 18 31, 22 14 C 15 21, -11 21, -18 14 Z"
+              fill={appearance.hairColor}
+              opacity="0.92"
+            />
+          )}
+
+          {/* Subtle elder forehead lines */}
+          {appearance.elder && (
+            <g stroke="rgba(61,60,58,0.22)" strokeWidth="1.4" strokeLinecap="round" fill="none">
+              <path d="M -6 -8 Q 2 -10 10 -8" />
+            </g>
+          )}
 
           {/* Expressive Eyes & Mouth */}
           {isAlarm ? (
-            <g stroke="#3d3c3a" strokeWidth="2.6" strokeLinecap="round" fill="none">
-              {/* Dizzy X X eyes */}
+            <g stroke="#2f2d2c" strokeWidth="2.6" strokeLinecap="round" fill="none">
               <line x1="-10" y1="0" x2="-3" y2="7" />
               <line x1="-3" y1="0" x2="-10" y2="7" />
               <line x1="7" y1="0" x2="14" y2="7" />
               <line x1="14" y1="0" x2="7" y2="7" />
-              {/* Wavy worried mouth */}
               <path d="M -5 18 Q 0 13 5 18 T 15 18" />
             </g>
           ) : isWarn ? (
-            <g stroke="#3d3c3a" strokeWidth="2.6" strokeLinecap="round" fill="none">
-              <circle cx="-6" cy="4" r="2.2" fill="#3d3c3a" />
-              <circle cx="10" cy="4" r="2.2" fill="#3d3c3a" />
+            <g stroke="#2f2d2c" strokeWidth="2.6" strokeLinecap="round" fill="none">
+              <circle cx="-6" cy="4" r="2.2" fill="#2f2d2c" />
+              <circle cx="10" cy="4" r="2.2" fill="#2f2d2c" />
               <line x1="-3" y1="16" x2="9" y2="16" />
             </g>
           ) : (
-            <g stroke="#3d3c3a" strokeWidth="2.6" strokeLinecap="round" fill="none">
-              {/* Happy curved eyes */}
+            <g stroke="#2f2d2c" strokeWidth="2.6" strokeLinecap="round" fill="none">
               <path d="M -11 4 Q -6 -2 -1 4" />
               <path d="M 6 4 Q 11 -2 16 4" />
-              {/* Warm smile */}
               <path
                 d={
                   status === 'perfect'
@@ -339,6 +425,15 @@ export function HospitalScene({
                     : 'M -4 14 Q 3 20 10 14'
                 }
               />
+            </g>
+          )}
+
+          {/* Optional Round Glasses */}
+          {appearance.glasses && (
+            <g stroke="#426b5d" strokeWidth="2" fill="rgba(255,255,255,0.18)">
+              <circle cx="-6" cy="3" r="8" />
+              <circle cx="11" cy="3" r="8" />
+              <line x1="2" y1="3" x2="3" y2="3" />
             </g>
           )}
         </g>

@@ -64,6 +64,27 @@ export const FLOW_PROFILES: Record<FlowSpeedMode, FlowProfile> = {
   },
 };
 
+export type HairStyle =
+  | 'swoop'
+  | 'bob'
+  | 'bun'
+  | 'curly'
+  | 'long'
+  | 'spiky'
+  | 'bald';
+
+export interface PatientAppearance {
+  skin: string;
+  skinShadow: string;
+  cheek: string;
+  hairStyle: HairStyle;
+  hairColor: string;
+  glasses: boolean;
+  beard: boolean;
+  freckles: boolean;
+  elder: boolean;
+}
+
 export interface Patient {
   id: string;
   name: string;
@@ -73,6 +94,7 @@ export interface Patient {
   flowMode: FlowSpeedMode;
   isVampire: boolean;
   maxSafeMl: number; // hard burst limit
+  appearance: PatientAppearance;
 }
 
 const PATIENT_NAMES = [
@@ -102,6 +124,61 @@ const CASE_NOTES = [
 ];
 
 const CLASSIC_TARGETS = [250, 350, 450, 500];
+
+const SKIN_TONES = [
+  { skin: '#f6d2be', skinShadow: '#e6b89f', cheek: '#e88b84' },
+  { skin: '#eba992', skinShadow: '#dd957c', cheek: '#df7671' },
+  { skin: '#d89b72', skinShadow: '#c4855c', cheek: '#cb6d63' },
+  { skin: '#b57852', skinShadow: '#9e633f', cheek: '#a9584d' },
+  { skin: '#8d573a', skinShadow: '#76462c', cheek: '#8c443b' },
+  { skin: '#673d29', skinShadow: '#522f1e', cheek: '#6d352d' },
+];
+
+const HAIR_STYLES: HairStyle[] = [
+  'swoop',
+  'bob',
+  'bun',
+  'curly',
+  'long',
+  'spiky',
+  'bald',
+];
+
+const YOUNG_HAIR_COLORS = [
+  '#2f2d2c', // jet black
+  '#4b3629', // dark brown
+  '#7c5035', // chestnut
+  '#b56a3f', // auburn
+  '#d2a45a', // golden blonde
+];
+
+const ELDER_HAIR_COLORS = ['#c4c7c2', '#a6aca8', '#dde0da'];
+
+function randomAppearance(): PatientAppearance {
+  const tone = SKIN_TONES[Math.floor(Math.random() * SKIN_TONES.length)];
+  const elder = Math.random() < 0.24;
+  const hairStyle =
+    HAIR_STYLES[Math.floor(Math.random() * HAIR_STYLES.length)];
+  const hairColor = elder
+    ? ELDER_HAIR_COLORS[Math.floor(Math.random() * ELDER_HAIR_COLORS.length)]
+    : YOUNG_HAIR_COLORS[Math.floor(Math.random() * YOUNG_HAIR_COLORS.length)];
+  const glasses = elder ? Math.random() < 0.55 : Math.random() < 0.28;
+  const beard =
+    hairStyle !== 'bun' && hairStyle !== 'long' && Math.random() < 0.26;
+  const freckles = !beard && Math.random() < 0.24;
+
+  return {
+    skin: tone.skin,
+    skinShadow: tone.skinShadow,
+    cheek: tone.cheek,
+    hairStyle,
+    hairColor,
+    glasses,
+    beard,
+    freckles,
+    elder,
+  };
+}
 
 export function generatePatient(
   mode: 'classic' | 'shift',
@@ -147,6 +224,7 @@ export function generatePatient(
     flowMode,
     isVampire,
     maxSafeMl: targetMl + 160,
+    appearance: randomAppearance(),
   };
 }
 
