@@ -125,15 +125,6 @@ const CASE_NOTES = [
 
 const CLASSIC_TARGETS = [250, 350, 450, 500];
 
-const SKIN_TONES = [
-  { skin: '#f6d2be', skinShadow: '#e6b89f', cheek: '#e88b84' },
-  { skin: '#eba992', skinShadow: '#dd957c', cheek: '#df7671' },
-  { skin: '#d89b72', skinShadow: '#c4855c', cheek: '#cb6d63' },
-  { skin: '#b57852', skinShadow: '#9e633f', cheek: '#a9584d' },
-  { skin: '#8d573a', skinShadow: '#76462c', cheek: '#8c443b' },
-  { skin: '#673d29', skinShadow: '#522f1e', cheek: '#6d352d' },
-];
-
 const HAIR_STYLES: HairStyle[] = [
   'swoop',
   'bob',
@@ -144,39 +135,155 @@ const HAIR_STYLES: HairStyle[] = [
   'bald',
 ];
 
-const YOUNG_HAIR_COLORS = [
-  '#2f2d2c', // jet black
-  '#4b3629', // dark brown
-  '#7c5035', // chestnut
-  '#b56a3f', // auburn
-  '#d2a45a', // golden blonde
-];
-
 const ELDER_HAIR_COLORS = ['#c4c7c2', '#a6aca8', '#dde0da'];
 
-function randomAppearance(): PatientAppearance {
-  const tone = SKIN_TONES[Math.floor(Math.random() * SKIN_TONES.length)];
+interface PopulationProfile {
+  tones: { skin: string; skinShadow: string; cheek: string }[];
+  hairColors: string[];
+  hairStyles: HairStyle[];
+  bloodWeights: Record<BloodType, number>; // Real-world Red Cross / population % distributions
+}
+
+const POPULATION_PROFILES: PopulationProfile[] = [
+  {
+    // European / Caucasian (higher Rh- rate ~17%)
+    tones: [
+      { skin: '#f6d2be', skinShadow: '#e6b89f', cheek: '#e88b84' },
+      { skin: '#f1c2ab', skinShadow: '#dfa98e', cheek: '#e47f79' },
+    ],
+    hairColors: ['#4b3629', '#7c5035', '#b56a3f', '#d2a45a', '#2f2d2c'],
+    hairStyles: HAIR_STYLES,
+    bloodWeights: {
+      'O+': 37,
+      'A+': 33,
+      'B+': 9,
+      'AB+': 3,
+      'O-': 8,
+      'A-': 7,
+      'B-': 2,
+      'AB-': 1,
+    },
+  },
+  {
+    // African / Black (higher O+ and B+, lower Rh-)
+    tones: [
+      { skin: '#8d573a', skinShadow: '#76462c', cheek: '#8c443b' },
+      { skin: '#673d29', skinShadow: '#522f1e', cheek: '#6d352d' },
+    ],
+    hairColors: ['#252322', '#352d2a'],
+    hairStyles: ['curly', 'bun', 'bald', 'spiky', 'swoop'],
+    bloodWeights: {
+      'O+': 47,
+      'A+': 24,
+      'B+': 18,
+      'AB+': 4,
+      'O-': 4,
+      'A-': 2,
+      'B-': 0.8,
+      'AB-': 0.2,
+    },
+  },
+  {
+    // Hispanic / Latino (highest O+ ~53%)
+    tones: [
+      { skin: '#eba992', skinShadow: '#dd957c', cheek: '#df7671' },
+      { skin: '#d89b72', skinShadow: '#c4855c', cheek: '#cb6d63' },
+    ],
+    hairColors: ['#2f2d2c', '#4b3629', '#61412d'],
+    hairStyles: HAIR_STYLES,
+    bloodWeights: {
+      'O+': 53,
+      'A+': 29,
+      'B+': 9,
+      'AB+': 2,
+      'O-': 4,
+      'A-': 2,
+      'B-': 0.8,
+      'AB-': 0.2,
+    },
+  },
+  {
+    // East Asian (high B+ and AB+, very rare Rh- ~2%)
+    tones: [
+      { skin: '#f3cfb6', skinShadow: '#e1b79b', cheek: '#e68882' },
+      { skin: '#e8bc9c', skinShadow: '#d4a382', cheek: '#dc7c74' },
+    ],
+    hairColors: ['#262524', '#38322e'],
+    hairStyles: ['swoop', 'bob', 'bun', 'long', 'spiky', 'bald'],
+    bloodWeights: {
+      'O+': 39,
+      'A+': 27,
+      'B+': 25,
+      'AB+': 7,
+      'O-': 1,
+      'A-': 0.5,
+      'B-': 0.4,
+      'AB-': 0.1,
+    },
+  },
+  {
+    // South Asian (highest B+ ~33%, rare Rh-)
+    tones: [
+      { skin: '#c98b63', skinShadow: '#b3744d', cheek: '#bc6459' },
+      { skin: '#b57852', skinShadow: '#9e633f', cheek: '#a9584d' },
+    ],
+    hairColors: ['#262423', '#3b2e28'],
+    hairStyles: HAIR_STYLES,
+    bloodWeights: {
+      'O+': 35,
+      'A+': 22,
+      'B+': 33,
+      'AB+': 7,
+      'O-': 1,
+      'A-': 0.7,
+      'B-': 1,
+      'AB-': 0.3,
+    },
+  },
+];
+
+function sampleWeightedBloodType(weights: Record<BloodType, number>): BloodType {
+  const entries = BLOOD_TYPES.map((bt) => [bt, weights[bt]] as const);
+  const total = entries.reduce((sum, [, w]) => sum + w, 0);
+  let r = Math.random() * total;
+  for (const [bt, w] of entries) {
+    r -= w;
+    if (r <= 0) return bt;
+  }
+  return 'O+';
+}
+
+function generateDemographicPatient(): {
+  bloodType: BloodType;
+  appearance: PatientAppearance;
+} {
+  const pop =
+    POPULATION_PROFILES[Math.floor(Math.random() * POPULATION_PROFILES.length)];
+  const tone = pop.tones[Math.floor(Math.random() * pop.tones.length)];
   const elder = Math.random() < 0.24;
   const hairStyle =
-    HAIR_STYLES[Math.floor(Math.random() * HAIR_STYLES.length)];
+    pop.hairStyles[Math.floor(Math.random() * pop.hairStyles.length)];
   const hairColor = elder
     ? ELDER_HAIR_COLORS[Math.floor(Math.random() * ELDER_HAIR_COLORS.length)]
-    : YOUNG_HAIR_COLORS[Math.floor(Math.random() * YOUNG_HAIR_COLORS.length)];
+    : pop.hairColors[Math.floor(Math.random() * pop.hairColors.length)];
   const glasses = elder ? Math.random() < 0.55 : Math.random() < 0.28;
   const beard =
     hairStyle !== 'bun' && hairStyle !== 'long' && Math.random() < 0.26;
-  const freckles = !beard && Math.random() < 0.24;
+  const freckles = !beard && Math.random() < 0.22;
 
   return {
-    skin: tone.skin,
-    skinShadow: tone.skinShadow,
-    cheek: tone.cheek,
-    hairStyle,
-    hairColor,
-    glasses,
-    beard,
-    freckles,
-    elder,
+    bloodType: sampleWeightedBloodType(pop.bloodWeights),
+    appearance: {
+      skin: tone.skin,
+      skinShadow: tone.skinShadow,
+      cheek: tone.cheek,
+      hairStyle,
+      hairColor,
+      glasses,
+      beard,
+      freckles,
+      elder,
+    },
   };
 }
 
@@ -185,8 +292,7 @@ export function generatePatient(
   round: number
 ): Patient {
   const isVampire = mode === 'shift' && round >= 2 && Math.random() < 0.14;
-  const bloodType =
-    BLOOD_TYPES[Math.floor(Math.random() * BLOOD_TYPES.length)];
+  const { bloodType, appearance } = generateDemographicPatient();
 
   let targetMl: number;
   let flowMode: FlowSpeedMode;
@@ -224,7 +330,7 @@ export function generatePatient(
     flowMode,
     isVampire,
     maxSafeMl: targetMl + 160,
-    appearance: randomAppearance(),
+    appearance,
   };
 }
 
