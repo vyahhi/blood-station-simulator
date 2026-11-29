@@ -4,6 +4,7 @@ import {
   Play,
   Plus,
   RotateCw,
+  Trophy,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -18,6 +19,7 @@ import {
   isCompatible,
 } from './game/blood';
 import { soundEngine } from './game/sound';
+import { LeaderboardStats, loadStats, saveStats } from './game/storage';
 import { HospitalScene } from './components/HospitalScene';
 import { CompatibilityModal } from './components/CompatibilityModal';
 
@@ -37,6 +39,7 @@ export function App() {
 
   const [muted, setMuted] = useState(false);
   const [showChart, setShowChart] = useState(false);
+  const [stats, setStats] = useState<LeaderboardStats>(() => loadStats());
 
   const holdingRef = useRef(false);
   const pumpedRef = useRef(0);
@@ -83,7 +86,24 @@ export function App() {
       soundEngine.playFlatlineAlarm();
     }
 
-    setStreak(isGood ? curStreak + 1 : 0);
+    const nextStreak = isGood ? curStreak + 1 : 0;
+    setStreak(nextStreak);
+
+    setStats((prev) => {
+      const next: LeaderboardStats = {
+        ...prev,
+        bestErrorMl:
+          evalRes.compatible &&
+          (prev.bestErrorMl === null || evalRes.absErrorMl < prev.bestErrorMl)
+            ? evalRes.absErrorMl
+            : prev.bestErrorMl,
+        bestStreak: Math.max(prev.bestStreak, nextStreak),
+        totalPatientsSaved: prev.totalPatientsSaved + (isGood ? 1 : 0),
+        perfectHits: prev.perfectHits + (evalRes.grade === 'PERFECT' ? 1 : 0),
+      };
+      saveStats(next);
+      return next;
+    });
   }, []);
 
   const loadNextPatient = useCallback((nextRound: number) => {
@@ -266,7 +286,15 @@ export function App() {
       {/* Minimal Top Bar: Drop · Medical Cross Chart & Audio */}
       <header className="top-bar">
         <div className="top-left">
-          <Droplet size={24} fill="#e4525b" color="#e4525b" />
+          <div className="best-chip" title="Closest stop to target volume">
+            <Trophy size={14} />
+            <span>
+              BEST{' '}
+              {stats.bestErrorMl !== null
+                ? `±${stats.bestErrorMl.toFixed(1)} mL`
+                : '—'}
+            </span>
+          </div>
         </div>
 
         <div className="top-right">

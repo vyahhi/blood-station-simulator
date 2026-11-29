@@ -61,13 +61,17 @@ body {
 }
 
 .best-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-family: var(--mono);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 800;
   color: var(--sage-dark);
   background: var(--surface);
-  padding: 4px 8px;
+  padding: 6px 11px;
   border-radius: 999px;
+  white-space: nowrap;
 }
 
 .minimal-icon-btn {
