@@ -18,7 +18,6 @@ import {
   isCompatible,
 } from './game/blood';
 import { soundEngine } from './game/sound';
-import { LeaderboardStats, loadStats, saveStats } from './game/storage';
 import { HospitalScene } from './components/HospitalScene';
 import { CompatibilityModal } from './components/CompatibilityModal';
 
@@ -38,7 +37,6 @@ export function App() {
 
   const [muted, setMuted] = useState(false);
   const [showChart, setShowChart] = useState(false);
-  const [stats, setStats] = useState<LeaderboardStats>(() => loadStats());
 
   const holdingRef = useRef(false);
   const pumpedRef = useRef(0);
@@ -53,67 +51,40 @@ export function App() {
   donorRef.current = selectedDonor;
   streakRef.current = streak;
 
-  const updateAndPersistStats = useCallback(
-    (updater: (prev: LeaderboardStats) => LeaderboardStats) => {
-      setStats((prev) => {
-        const next = updater(prev);
-        saveStats(next);
-        return next;
-      });
-    },
-    []
-  );
+  const finalizeRound = useCallback((finalMl: number) => {
+    soundEngine.stopPump();
+    holdingRef.current = false;
+    rateRef.current = 0;
 
-  const finalizeRound = useCallback(
-    (finalMl: number) => {
-      soundEngine.stopPump();
-      holdingRef.current = false;
-      rateRef.current = 0;
+    const curPatient = patientRef.current;
+    const curDonor = donorRef.current;
+    const curStreak = streakRef.current;
 
-      const curPatient = patientRef.current;
-      const curDonor = donorRef.current;
-      const curStreak = streakRef.current;
+    const evalRes = evaluateTransfusion(
+      curPatient,
+      curDonor,
+      finalMl,
+      curStreak
+    );
+    setResult(evalRes);
+    setPhase('result');
 
-      const evalRes = evaluateTransfusion(
-        curPatient,
-        curDonor,
-        finalMl,
-        curStreak
-      );
-      setResult(evalRes);
-      setPhase('result');
+    const isGood =
+      evalRes.grade === 'PERFECT' ||
+      evalRes.grade === 'SURGICAL' ||
+      evalRes.grade === 'STABLE' ||
+      evalRes.grade === 'SHAKY';
 
-      const isGood =
-        evalRes.grade === 'PERFECT' ||
-        evalRes.grade === 'SURGICAL' ||
-        evalRes.grade === 'STABLE' ||
-        evalRes.grade === 'SHAKY';
+    if (evalRes.grade === 'PERFECT') {
+      soundEngine.playPerfect();
+    } else if (isGood) {
+      soundEngine.playSuccess();
+    } else {
+      soundEngine.playFlatlineAlarm();
+    }
 
-      if (evalRes.grade === 'PERFECT') {
-        soundEngine.playPerfect();
-      } else if (isGood) {
-        soundEngine.playSuccess();
-      } else {
-        soundEngine.playFlatlineAlarm();
-      }
-
-      const nextStreak = isGood ? curStreak + 1 : 0;
-      setStreak(nextStreak);
-
-      updateAndPersistStats((prev) => ({
-        ...prev,
-        bestErrorMl:
-          evalRes.compatible &&
-          (prev.bestErrorMl === null || evalRes.absErrorMl < prev.bestErrorMl)
-            ? evalRes.absErrorMl
-            : prev.bestErrorMl,
-        bestStreak: Math.max(prev.bestStreak, nextStreak),
-        totalPatientsSaved: prev.totalPatientsSaved + (isGood ? 1 : 0),
-        perfectHits: prev.perfectHits + (evalRes.grade === 'PERFECT' ? 1 : 0),
-      }));
-    },
-    [updateAndPersistStats]
-  );
+    setStreak(isGood ? curStreak + 1 : 0);
+  }, []);
 
   const loadNextPatient = useCallback((nextRound: number) => {
     soundEngine.stopPump();
@@ -296,11 +267,6 @@ export function App() {
       <header className="top-bar">
         <div className="top-left">
           <Droplet size={24} fill="#e4525b" color="#e4525b" />
-          {stats.bestErrorMl !== null && (
-            <span className="best-chip" title="Best accuracy">
-              ±{stats.bestErrorMl.toFixed(1)}
-            </span>
-          )}
         </div>
 
         <div className="top-right">
